@@ -1,0 +1,12 @@
+{
+  "name": "spielplan-website",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Spielplan-PDF zu Teamübersicht mit Kalender-Abo (GitHub Pages)",
+  "scripts": {
+    "build": "node scripts/build.js"
+  },
+  "dependencies": {
+    "pdfjs-dist": "3.11.174"
+  }
+}
