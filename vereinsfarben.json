@@ -1,4 +1,4 @@
 {
   "_hinweis": "Pro Mannschaft zwei Farben als #rrggbb. Hauptfarbe = Kopfzeile und Spiele, Zweitfarbe = Pfeif-Termine. Den Mannschaftsnamen genau wie im Spielplan schreiben. Einträge, die mit _ beginnen, werden ignoriert.",
-  "_beispiel: Name der Mannschaft": { "hauptfarbe": "#be0000", "zweitfarbe": "#ffffff" }
+  "RWR Volleys Bonn III": { "hauptfarbe": "#be0000", "zweitfarbe": "#ffffff" }
 }
