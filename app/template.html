@@ -106,36 +106,65 @@ h1, h2, .display { font-family: var(--display); text-wrap: balance; margin: 0; }
 .preview-img { width: 100%; max-width: 420px; border-radius: 12px; border: 1px solid var(--line); align-self: center; }
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-weight: 600; font-size: 14px; z-index: 20; }
 footer { font-size: 12px; color: var(--muted); }
+.member .admin-only { display: none !important; }
+.mhead { background: var(--club); color: var(--club-on); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+.mhead .eyebrow { color: inherit; opacity: .85; }
+.mhead h1 { font-size: 38px; font-weight: 800; line-height: 1; margin-top: 4px; }
+.mhead .btn { align-self: stretch; justify-content: center; font-size: 16px; min-height: 50px; background: var(--club-on); color: var(--club); border-color: var(--club-on); }
+.steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+.panel input[readonly] { font-family: ui-monospace, "Cascadia Mono", Menlo, monospace; font-size: 13px; }
 @media (max-width: 480px) { .hero h2 { font-size: 34px; } .day { grid-template-columns: 54px 1fr; gap: 10px; } }
 @media (prefers-reduced-motion: no-preference) { .btn, .chip, .mini { transition: border-color .15s, background .15s; } }
 </style>
 
 <div class="wrap">
-  <header class="top">
+  <section class="mhead" id="mhead" hidden>
+    <div><div class="eyebrow" id="m-league"></div><h1 id="m-team"></h1></div>
+    <button class="btn" id="m-all" type="button">📅 Alle Termine in den Kalender</button>
+  </section>
+
+  <header class="top admin-only">
     <div>
       <div class="eyebrow" id="stand">Spielplan</div>
       <h1 id="league">Spielplan</h1>
     </div>
-    <label class="btn" for="pdf-input">
+    <button class="btn primary" id="btn-add" type="button" hidden>+ Spielplan hinzufügen</button>
+    <label class="btn" for="pdf-input" id="upload-label">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 21h14"/></svg>
       Neuen Spielplan (PDF) laden
     </label>
     <input id="pdf-input" type="file" accept="application/pdf,.pdf" hidden>
   </header>
 
-  <div class="drop" id="drop">
+  <div class="drop admin-only" id="drop">
     <span>PDF hierher ziehen oder oben laden. Erkannt werden Spielpläne mit den Spalten Datum, Mannschaft 1, Mannschaft 2, Schiedsgericht, Gastgeber und Austragungsort.</span>
     <span class="msg" id="site-note" hidden>Für alle aktualisieren: neue PDF bei GitHub im Ordner „spielplan“ hochladen. Webseite und Kalender-Abos aktualisieren sich dann von selbst.</span>
     <span class="msg" id="load-msg" role="status"></span>
     <button class="btn" id="save-all" hidden>Für alle speichern</button>
   </div>
 
-  <section>
+  <section class="panel admin-only" id="add-panel" hidden>
+    <h3>Spielplan hinzufügen oder ersetzen</h3>
+    <ol class="hint steps">
+      <li>PDF so benennen, wie die Überschrift heißen soll, z. B. <strong>Bezirksklasse 4.pdf</strong>.</li>
+      <li>„Bei GitHub hochladen“ antippen, die PDF hineinziehen und unten „Commit changes“ drücken.</li>
+      <li>Nach 1–2 Minuten diese Seite neu laden. Der Spielplan erscheint oben, und du kannst die Links erstellen.</li>
+    </ol>
+    <p class="hint"><strong>Neuer Stand</strong> für einen bestehenden Spielplan: die PDF genauso benennen wie vorher. GitHub ersetzt sie, alle Links und Kalender-Abos bleiben gleich und aktualisieren sich. <strong>Löschen:</strong> im Ordner bei GitHub die PDF entfernen.</p>
+    <div class="row"><a class="btn primary" id="gh-upload" target="_blank" rel="noopener">Bei GitHub hochladen</a><a class="btn" id="gh-folder" target="_blank" rel="noopener">Ordner bei GitHub öffnen</a></div>
+  </section>
+
+  <section class="admin-only" id="sched-sec">
+    <div class="section-label">Spielplan wählen</div>
+    <div class="chips" id="schedules" role="group" aria-label="Spielplan"></div>
+  </section>
+
+  <section class="admin-only">
     <div class="section-label">Mannschaft wählen</div>
     <div class="chips" id="teams" role="group" aria-label="Mannschaft"></div>
   </section>
 
-  <section class="hero" id="hero" hidden>
+  <section class="hero admin-only" id="hero" hidden>
     <div class="hero-band">
       <div class="eyebrow" id="hero-league"></div>
       <h2 id="team-name"></h2>
@@ -156,14 +185,22 @@ footer { font-size: 12px; color: var(--muted); }
       <div class="presets" id="presets" aria-label="Farbvorschläge"></div>
     </div>
     <div class="actions">
-      <button class="btn primary" id="btn-img"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>Übersicht exportieren</button>
+      <button class="btn primary" id="btn-link" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>Link für die Gruppe</button>
+      <button class="btn" id="btn-img"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>Übersicht exportieren</button>
       <button class="btn" id="btn-text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Text für Gruppenbeschreibung</button>
       <button class="btn" id="btn-ics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18M12 14v4M10 16h4"/></svg>Alle Termine in Kalender</button>
     </div>
     </div>
   </section>
 
-  <section class="panel" id="img-panel" hidden>
+  <section class="panel admin-only" id="link-panel" hidden>
+    <h3>Link für die Gruppe</h3>
+    <p class="hint">Der Link zeigt nur die Termine von <strong id="link-team"></strong> mit den Kalender-Knöpfen. Er bleibt gleich, wenn du später einen neuen Stand des Spielplans unter demselben Namen hochlädst.</p>
+    <input type="text" id="link-url" readonly aria-label="Link für die Gruppe">
+    <div class="row"><button class="btn primary" id="link-copy" type="button">Link kopieren</button><a class="btn" id="link-open" target="_blank" rel="noopener">Ansehen</a></div>
+  </section>
+
+  <section class="panel admin-only" id="img-panel" hidden>
     <h3>Übersicht für die WhatsApp-Gruppe</h3>
     <img class="preview-img" id="img-preview" alt="Übersicht der Termine als Bild">
     <div class="row">
@@ -174,7 +211,7 @@ footer { font-size: 12px; color: var(--muted); }
     <p class="hint"><strong>PDF:</strong> zum Ansehen in WhatsApp. Eine PDF kann keine Kalenderdatei öffnen, deshalb steht dort pro Termin nur ein Link „+ Google Kalender“.<br><strong>Datei mit Kalender-Knopf (HTML):</strong> trägt mit „Alle Termine in den Kalender“ alles auf einmal in den Standard-Kalender des Handys ein (Apple, Samsung, Google …), einzelne Termine per „+ Kalender“.<br><strong>Bild:</strong> nur zum Anschauen; auf dem Handy kannst du es auch lange drücken und sichern.</p>
   </section>
 
-  <section class="panel" id="text-panel" hidden>
+  <section class="panel admin-only" id="text-panel" hidden>
     <h3>Text für die Gruppenbeschreibung</h3>
     <label class="hint" for="share-link">Link zu dieser Übersicht (optional, wird unten angehängt)</label>
     <input type="url" id="share-link" placeholder="https://claude.ai/…">
@@ -206,7 +243,7 @@ __LIB__
   var WD_LONG = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
   var MO = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
   var GAME_MIN = 120;
-  var state = { data: null, team: '', dirty: false, source: 'seed' };
+  var state = { data: null, sid: '', team: '', member: false, dirty: false, source: 'seed' };
   var downloads = null, artifactApi = null;
   var inArtifact = function () { return !!(window.claude && typeof window.claude.use === 'function'); };
 
@@ -224,26 +261,44 @@ __LIB__
     return a === b ? String(a) : a + '/' + String(b).slice(2);
   }
 
-  function teams() { return SP.teams(state.data); }
-  function entriesFor(team, opts) { return SP.entriesFor(state.data, team, opts, todayIso()); }
-  function currentOpts() { return { past: $('opt-past').checked, noDuty: !$('opt-duty').checked }; }
+  var EMPTY = { id: '', title: '', stand: '', games: [] };
+  // Old saved data had one schedule at top level; wrap it.
+  function normalize(d) {
+    if (!d) return { schedules: [] };
+    if (!d.schedules) {
+      var t = d.title || 'Spielplan';
+      d = { hosted: d.hosted, colors: d.colors, schedules: d.games ? [{ id: slug(t), title: t, pdfTitle: d.title, uidBase: d.title, stand: d.stand, games: d.games }] : [] };
+    }
+    d.schedules.forEach(function (s) { if (!s.uidBase) s.uidBase = s.pdfTitle || s.title; });
+    return d;
+  }
+  function sched() { var s = state.data && state.data.schedules.find(function (x) { return x.id === state.sid; }); return s || EMPTY; }
+  function teams() { return SP.teams(sched()); }
+  function entriesFor(team, opts) { return SP.entriesFor(sched(), team, opts, todayIso()); }
+  function currentOpts() { return state.member ? { past: false, noDuty: false } : { past: $('opt-past').checked, noDuty: !$('opt-duty').checked }; }
 
   // ---------- Calendar (shared library SP) ----------
   function evTimes(g) { return SP.evTimes(g); }
-  function googleUrl(en, team) { return SP.googleUrl(state.data, en, team); }
-  function buildIcs(list, team) { return SP.buildIcs(state.data, list, team, { name: team }); }
+  function googleUrl(en, team) { return SP.googleUrl(sched(), en, team); }
+  function buildIcs(list, team) { return SP.buildIcs(sched(), list, team, { name: team }); }
 
   // ---------- Website mode (app hosted with its calendar files, e.g. on GitHub Pages) ----------
   function siteBase() {
     if (!state.data || !state.data.hosted || state.source === 'upload' || inArtifact() || !/^https?:$/.test(location.protocol)) return '';
     return new URL('.', location.href).href;
   }
-  function eventUrl(en, team) { return siteBase() + SP.eventIcsPath(team, en); }
-  function teamIcsUrl(team) { return siteBase() + SP.teamIcsPath(team); }
+  function eventUrl(en, team) { return siteBase() + SP.eventIcsPath(team, en, state.sid); }
+  function teamIcsUrl(team) { return siteBase() + SP.teamIcsPath(team, state.sid); }
   function webcalUrl(team) { return teamIcsUrl(team).replace(/^https?:/, 'webcal:'); }
   function googleSubUrl(team) { return 'https://calendar.google.com/calendar/render?cid=' + encodeURIComponent(webcalUrl(team)); }
-  function teamPageUrl(team) { return siteBase() + '#' + slug(team); }
-  function aboPageUrl(team) { return siteBase() + '#abo-' + slug(team); }
+  // Link for the group: shows only this team's dates with the calendar buttons.
+  function memberUrl(team) { return siteBase() + '#' + state.sid + '--' + slug(team); }
+  var teamPageUrl = memberUrl, aboPageUrl = memberUrl;
+  // GitHub repository behind a *.github.io page, for the upload buttons.
+  function ghRepo() {
+    var m = location.hostname.match(/^([^.]+)\.github\.io$/i), seg = location.pathname.split('/').filter(Boolean)[0];
+    return m && seg ? 'https://github.com/' + m[1] + '/' + seg : '';
+  }
   function showAbo() {
     var team = state.team, row = $('ics-row'); row.textContent = '';
     var a1 = el('a', 'btn primary', 'iPhone / iPad / Mac'); a1.href = webcalUrl(team);
@@ -302,7 +357,7 @@ __LIB__
     var future = list.filter(function (e) { return !e.past; });
     var on = onColor(c.c1), t1 = textOnWhite(c.c1), t2 = textOnWhite(c.c2);
     var nG = list.filter(function (e) { return e.role === 'game'; }).length;
-    var seasonTxt = season(state.data.games);
+    var seasonTxt = season(sched().games);
     var icsName = fileName('Termine ' + team) + '.ics';
     var h = [];
     h.push('<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">');
@@ -328,8 +383,8 @@ __LIB__
       '.links{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.links a{font-size:12px;font-weight:600;color:var(--ink);text-decoration:none;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:7px 10px}' +
       '.past{opacity:.55}footer{font-size:12px;color:var(--muted);padding-top:8px}' +
       '</style></head><body>');
-    h.push('<header class="band"><div class="wrap"><div class="eb">' + esc([state.data.title, seasonTxt && 'Saison ' + seasonTxt].filter(Boolean).join(' · ')) + '</div>');
-    h.push('<h1>' + esc(team) + '</h1><div class="sub">' + esc(nG + ' Spiele · ' + (list.length - nG) + '× Pfeifen' + (state.data.stand ? ' · Stand ' + state.data.stand : '')) + '</div></div></header>');
+    h.push('<header class="band"><div class="wrap"><div class="eb">' + esc([sched().title, seasonTxt && 'Saison ' + seasonTxt].filter(Boolean).join(' · ')) + '</div>');
+    h.push('<h1>' + esc(team) + '</h1><div class="sub">' + esc(nG + ' Spiele · ' + (list.length - nG) + '× Pfeifen' + (sched().stand ? ' · Stand ' + sched().stand : '')) + '</div></div></header>');
     h.push('<main class="wrap">');
     if (future.length) {
       if (siteBase()) {
@@ -361,7 +416,7 @@ __LIB__
     });
     if (open) h.push('</div></div>');
     if (!list.length) h.push('<p class="how">Keine anstehenden Termine.</p>');
-    h.push('<footer>' + esc((state.data.title ? state.data.title + ', ' : '') + (state.data.stand ? 'Spielplan vom ' + state.data.stand + '. ' : '') + 'Angaben ohne Gewähr, maßgeblich ist der offizielle Spielplan. Spielbeginn kann sich durch vorherige Spiele verzögern.') + '</footer>');
+    h.push('<footer>' + esc((sched().title ? sched().title + ', ' : '') + (sched().stand ? 'Spielplan vom ' + sched().stand + '. ' : '') + 'Angaben ohne Gewähr, maßgeblich ist der offizielle Spielplan. Spielbeginn kann sich durch vorherige Spiele verzögern.') + '</footer>');
     h.push('</main></body></html>');
     return h.join('\n');
   }
@@ -377,7 +432,7 @@ __LIB__
     var H = HEAD + 44 + (base ? 46 : 0) + list.reduce(function (a, en) { return a + (en.past ? ROW_P : ROW_F) + GAP; }, 0) + days * DAYGAP + 70;
     if (!list.length) H += 40;
     var doc = new JsPDF({ unit: 'pt', format: [W, Math.max(H, 300)], orientation: 'portrait', compress: true });
-    doc.setProperties({ title: pdfText('Termine ' + team), subject: pdfText(state.data.title || 'Spielplan') });
+    doc.setProperties({ title: pdfText('Termine ' + team), subject: pdfText(sched().title || 'Spielplan') });
     var INK = '#14223d', MUTED = '#5d6a82', LINE = '#dde2ec', BG = '#f3f5f9';
     var ON = onColor(club.c1), ONSOFT = ON === '#ffffff' ? '#e6e9f0' : '#2c3a57';
     function fit(text, x, y, maxW, size, style, align) {
@@ -390,11 +445,11 @@ __LIB__
     doc.setFillColor(club.c1); doc.rect(0, 0, W, HEAD, 'F');
     doc.setFillColor(club.c2); doc.rect(0, HEAD - 6, W, 6, 'F');
     doc.setTextColor(ONSOFT);
-    fit(((state.data.title || 'Spielplan') + (season(state.data.games) ? ' · Saison ' + season(state.data.games) : '')).toUpperCase(), M, 30, W - 2 * M, 8.5, 'bold');
+    fit(((sched().title || 'Spielplan') + (season(sched().games) ? ' · Saison ' + season(sched().games) : '')).toUpperCase(), M, 30, W - 2 * M, 8.5, 'bold');
     doc.setTextColor(ON); fit(team, M, 66, W - 2 * M, 30, 'bold');
     var nG = list.filter(function (e) { return e.role === 'game'; }).length;
     doc.setTextColor(ONSOFT);
-    fit(nG + ' Spiele · ' + (list.length - nG) + 'x Pfeifen' + (state.data.stand ? ' · Spielplan vom ' + state.data.stand : ''), M, 92, W - 2 * M, 10, 'normal');
+    fit(nG + ' Spiele · ' + (list.length - nG) + 'x Pfeifen' + (sched().stand ? ' · Spielplan vom ' + sched().stand : ''), M, 92, W - 2 * M, 10, 'normal');
     // legend
     var y = HEAD + 24;
     if (base) {
@@ -480,7 +535,15 @@ __LIB__
 
   // ---------- Rendering ----------
   function renderHeader() {
-    var d = state.data;
+    var d = sched();
+    var sc = $('schedules'); sc.textContent = '';
+    state.data.schedules.forEach(function (s) {
+      var b = el('button', 'chip', s.title); b.type = 'button'; b.id = 'sched-' + s.id;
+      b.setAttribute('aria-pressed', String(s.id === state.sid));
+      b.addEventListener('click', function () { selectSchedule(s.id); });
+      sc.appendChild(b);
+    });
+    if (!state.data.schedules.length) sc.appendChild(el('span', 'hint', 'Noch kein Spielplan vorhanden.'));
     $('league').textContent = d.title || 'Spielplan';
     $('stand').textContent = ['Spielplan', season(d.games) && 'Saison ' + season(d.games), fmtStand(d.stand)].filter(Boolean).join(' · ');
     var ch = $('teams'); ch.textContent = '';
@@ -493,11 +556,16 @@ __LIB__
     $('foot').textContent = d.games.length + ' Spiele im Spielplan' + (d.stand ? ' · erstellt am ' + d.stand : '') + '. Angaben ohne Gewähr, maßgeblich ist der offizielle Spielplan.';
   }
 
-  function selectTeam(t, push) {
+  function selectSchedule(id) {
+    state.sid = id; store('sid', id);
+    if (teams().indexOf(state.team) < 0) state.team = '';
+    ['img-panel', 'text-panel', 'ics-panel', 'link-panel', 'add-panel'].forEach(function (p) { $(p).hidden = true; });
+    renderHeader(); applyColors(); renderTeam();
+  }
+  function selectTeam(t) {
     state.team = t; store('team', t);
-    if (push) { try { history.replaceState(null, '', '#' + slug(t)); } catch (e) { location.hash = slug(t); } }
     Array.prototype.forEach.call($('teams').children, function (b) { b.setAttribute('aria-pressed', String(b.textContent === t)); });
-    ['img-panel', 'text-panel', 'ics-panel'].forEach(function (id) { $(id).hidden = true; });
+    ['img-panel', 'text-panel', 'ics-panel', 'link-panel', 'add-panel'].forEach(function (id) { $(id).hidden = true; });
     applyColors();
     renderTeam();
   }
@@ -508,7 +576,7 @@ __LIB__
     if (!team) { $('hero').hidden = true; tl.appendChild(el('div', 'empty', 'Wähle oben deine Mannschaft, um ihre Spiele und Pfeif-Termine zu sehen.')); return; }
     $('hero').hidden = false;
     $('team-name').textContent = team;
-    $('hero-league').textContent = [state.data.title, season(state.data.games) && 'Saison ' + season(state.data.games)].filter(Boolean).join(' · ');
+    $('hero-league').textContent = [sched().title, season(sched().games) && 'Saison ' + season(sched().games)].filter(Boolean).join(' · ');
     var all = entriesFor(team, { past: true });
     var upcoming = all.filter(function (e) { return !e.past; });
     var st = $('stats'); st.textContent = '';
@@ -579,8 +647,8 @@ __LIB__
   // ---------- WhatsApp text ----------
   function waText() {
     var team = state.team, list = entriesFor(team, currentOpts());
-    var out = ['🏐 ' + team + (state.data.title ? ' · ' + state.data.title : '')];
-    if (state.data.stand) out.push('Spielplan, ' + fmtStand(state.data.stand));
+    var out = ['🏐 ' + team + (sched().title ? ' · ' + sched().title : '')];
+    if (sched().stand) out.push('Spielplan, ' + fmtStand(sched().stand));
     out.push('🏐 = Spiel   🟨 = Pfeifen'); out.push('');
     var lastD = null;
     list.forEach(function (en) {
@@ -621,12 +689,12 @@ __LIB__
     x.strokeStyle = 'rgba(' + ONRGB + ',0.1)'; x.lineWidth = 6;
     x.strokeRect(W - 380, 40, 300, 190); x.beginPath(); x.moveTo(W - 230, 40); x.lineTo(W - 230, 230); x.stroke();
     x.fillStyle = 'rgba(' + ONRGB + ',0.7)'; x.font = '600 26px ' + BODY;
-    x.fillText(((state.data.title || 'Spielplan') + (season(state.data.games) ? ' · Saison ' + season(state.data.games) : '')).toUpperCase(), P, 92);
+    x.fillText(((sched().title || 'Spielplan') + (season(sched().games) ? ' · Saison ' + season(sched().games) : '')).toUpperCase(), P, 92);
     x.fillStyle = ON; x.font = '800 92px ' + DISP;
     fitText(x, team, P, 190, W - 2 * P, 92, DISP, 800);
     x.font = '500 26px ' + BODY; x.fillStyle = 'rgba(' + ONRGB + ',0.8)';
     var nG = list.filter(function (e) { return e.role === 'game'; }).length;
-    x.fillText(nG + ' Spiele · ' + (list.length - nG) + '× Pfeifen' + (state.data.stand ? ' · Stand ' + state.data.stand : ''), P, 245);
+    x.fillText(nG + ' Spiele · ' + (list.length - nG) + '× Pfeifen' + (sched().stand ? ' · Stand ' + sched().stand : ''), P, 245);
     // legend
     var ly = HEAD - 2;
     legend(x, P, ly, COURT, 'Spiel'); legend(x, P + 170, ly, AMBER, 'Pfeifen (Schiedsgericht)');
@@ -701,12 +769,11 @@ __LIB__
     }).then(function (pages) {
       var r = parseSchedule(pages);
       if (!r.games.length) { setMsg('In dieser PDF wurde keine Spieltabelle erkannt. Erwartet werden Spalten wie „Mannschaft 1“, „Mannschaft 2“ und „Schiedsgericht“.', true); return; }
-      if (!r.title) r.title = file.name.replace(/\.pdf$/i, '');
-      if (state.data && state.data.colors) r.colors = state.data.colors;
-      state.data = r; state.source = 'upload';
-      var ts = teams();
-      if (ts.indexOf(state.team) < 0) state.team = '';
-      renderHeader(); applyColors(); renderTeam();
+      var title = file.name.replace(/\.pdf$/i, '').trim() || r.title || 'Spielplan';
+      var s = { id: slug(title) || 'spielplan', title: title, pdfTitle: r.title || title, uidBase: r.title || title, stand: r.stand, games: r.games };
+      state.data.schedules = state.data.schedules.filter(function (x) { return x.id !== s.id; }).concat([s]);
+      state.source = 'upload';
+      selectSchedule(s.id);
       setMsg(r.games.length + ' Spiele aus „' + file.name + '“ geladen.');
       markDirty();
     }).catch(function (e) { setMsg('Die Datei konnte nicht gelesen werden (' + (e && e.message ? e.message : 'unbekannter Fehler') + ').', true); });
@@ -717,12 +784,24 @@ __LIB__
   var drop = $('drop');
   ['dragenter', 'dragover'].forEach(function (t) { document.addEventListener(t, function (e) { e.preventDefault(); drop.classList.add('over'); }); });
   ['dragleave', 'drop'].forEach(function (t) { document.addEventListener(t, function (e) { e.preventDefault(); if (t === 'drop' || e.target === document.documentElement) drop.classList.remove('over'); }); });
-  document.addEventListener('drop', function (e) { var f = e.dataTransfer && e.dataTransfer.files[0]; if (f) readPdf(f); });
+  document.addEventListener('drop', function (e) { var f = e.dataTransfer && e.dataTransfer.files[0]; if (!f || state.member) return; if (siteBase()) { $('btn-add').click(); return; } readPdf(f); });
   $('opt-past').addEventListener('change', function () { store('past', this.checked ? '1' : ''); refreshOpen(); });
   $('opt-duty').addEventListener('change', function () { refreshOpen(); });
   function refreshOpen() { renderTeam(); if (!$('text-panel').hidden) updateText(); if (!$('img-panel').hidden) showImage(); }
 
   $('btn-img').addEventListener('click', showImage);
+  $('m-all').addEventListener('click', function () { $('btn-ics').click(); });
+  $('btn-add').addEventListener('click', function () { $('add-panel').hidden = false; $('add-panel').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  $('btn-link').addEventListener('click', function () {
+    var u = memberUrl(state.team);
+    $('link-url').value = u; $('link-team').textContent = state.team; $('link-open').href = u;
+    $('link-panel').hidden = false; $('link-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  $('link-copy').addEventListener('click', function () {
+    var inp = $('link-url');
+    try { navigator.clipboard.writeText(inp.value).then(function () { toast('Link kopiert'); }, function () { inp.select(); toast('Link markiert – jetzt kopieren'); }); }
+    catch (e) { inp.select(); toast('Link markiert – jetzt kopieren'); }
+  });
   $('file-save').addEventListener('click', saveExportFile);
   $('pdf-save').addEventListener('click', savePdf);
   ['c1', 'c2'].forEach(function (id) {
@@ -793,22 +872,51 @@ __LIB__
     });
   });
 
-  function teamFromHash() {
+  // Hash: #<spielplan>--<mannschaft> (Link für die Gruppe); ältere Links #<mannschaft> und #abo-<mannschaft> gehen weiter.
+  function parseHash() {
     var h = decodeURIComponent((location.hash || '').slice(1)).replace(/^abo-/, '');
-    if (!h) return '';
-    return teams().find(function (t) { return slug(t) === h; }) || '';
+    if (!h) return null;
+    var parts = h.split('--'), sid = parts.length > 1 ? parts[0] : '', ts = parts[parts.length - 1];
+    var list = state.data.schedules.filter(function (x) { return !sid || x.id === sid; });
+    for (var i = 0; i < list.length; i++) {
+      var tm = SP.teams(list[i]).find(function (x) { return slug(x) === ts; });
+      if (tm) return { sid: list[i].id, team: tm };
+    }
+    return null;
   }
-  function aboFromHash() { if (/^#abo-/.test(location.hash) && state.team && siteBase()) { showAbo(); $('ics-panel').scrollIntoView({ block: 'start' }); } }
-  window.addEventListener('hashchange', function () { var t = teamFromHash(); if (t && t !== state.team) selectTeam(t, false); aboFromHash(); });
+  function aboFromHash() { if (/^#abo-/.test(location.hash) && state.team && siteBase()) { showAbo(); } }
+  function renderMember() {
+    $('mhead').hidden = !state.member;
+    if (!state.member) return;
+    $('m-league').textContent = [sched().title, sched().stand && 'Stand ' + sched().stand].filter(Boolean).join(' · ');
+    $('m-team').textContent = state.team;
+    document.title = state.team + ' – Termine';
+    $('foot').textContent = 'Angaben ohne Gewähr, maßgeblich ist der offizielle Spielplan. Spielbeginn kann sich durch vorherige Spiele verzögern.';
+  }
+  window.addEventListener('hashchange', function () { boot(state.data); });
 
   function boot(data) {
-    state.data = data; state.source = 'site';
+    state.data = normalize(data); state.source = 'site';
     if (window.pdfjsLib) { try { pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; } catch (e) {} }
     $('opt-past').checked = store('past') === '1';
-    var fromHash = teamFromHash(), saved = store('team');
-    state.team = fromHash || (saved && teams().indexOf(saved) >= 0 ? saved : '');
-    renderHeader(); applyColors(); renderTeam();
-    $('site-note').hidden = !siteBase();
+    var hit = parseHash();
+    state.member = !!hit;
+    document.body.classList.toggle('member', state.member);
+    if (hit) { state.sid = hit.sid; state.team = hit.team; }
+    else {
+      var sid = store('sid'), ss = state.data.schedules;
+      state.sid = ss.some(function (x) { return x.id === sid; }) ? sid : (ss[0] ? ss[0].id : '');
+      var saved = store('team');
+      state.team = saved && teams().indexOf(saved) >= 0 ? saved : '';
+    }
+    renderHeader(); applyColors(); renderTeam(); renderMember();
+    var site = !!siteBase(), repo = ghRepo();
+    $('site-note').hidden = true;
+    $('btn-link').hidden = !site;
+    $('btn-add').hidden = !(site && repo);
+    $('upload-label').hidden = site;
+    $('drop').hidden = site;
+    if (repo) { $('gh-upload').href = repo + '/upload/main/spielplan'; $('gh-folder').href = repo + '/tree/main/spielplan'; }
     aboFromHash();
   }
 

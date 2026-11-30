@@ -92,7 +92,7 @@
       if (!role) return;
       if (role === 'duty' && opts && opts.noDuty) return;
       if (opts && !opts.past && today && g.d < today) return;
-      out.push({ g: g, role: role, past: !!today && g.d < today, host: g.host === team });
+      out.push({ g: g, role: role, past: !!today && g.d < today, host: g.host === team, s: data });
     });
     return out;
   };
@@ -156,9 +156,9 @@
       'BEGIN:STANDARD', 'TZOFFSETFROM:+0200', 'TZOFFSETTO:+0100', 'TZNAME:CET', 'DTSTART:19701025T030000', 'RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU', 'END:STANDARD',
       'END:VTIMEZONE');
     list.forEach(function (en) {
-      var t = SP.evTimes(en.g), i = SP.evInfo(data, en, team);
+      var src = en.s || data, t = SP.evTimes(en.g), i = SP.evInfo(src, en, team);
       L.push('BEGIN:VEVENT');
-      L.push('UID:' + SP.slug((data.title || 'spielplan') + '-' + SP.eventId(en) + '-' + team) + '@spielplan-teamansicht');
+      L.push('UID:' + SP.slug((src.uidBase || src.title || 'spielplan') + '-' + SP.eventId(en) + '-' + team) + '@spielplan-teamansicht');
       L.push('DTSTAMP:' + dtstamp);
       if (t.allDay) { L.push('DTSTART;VALUE=DATE:' + SP.stamp(t.s, true)); L.push('DTEND;VALUE=DATE:' + SP.stamp(t.e, true)); }
       else { L.push('DTSTART;TZID=Europe/Berlin:' + SP.stamp(t.s)); L.push('DTEND;TZID=Europe/Berlin:' + SP.stamp(t.e)); }
@@ -174,14 +174,33 @@
 
   // ---------- Dateien der Webseite ----------
   // Pfade relativ zur Webseite: kalender/<team>.ics (Abo, ganze Saison) und kalender/<team>/<termin>.ics
-  SP.teamIcsPath = function (team) { return 'kalender/' + SP.slug(team) + '.ics'; };
-  SP.eventIcsPath = function (team, en) { return 'kalender/' + SP.slug(team) + '/' + SP.eventId(en) + '.ics'; };
-  SP.siteFiles = function (data) {
+  // sid = Kennung des Spielplans (aus dem Dateinamen); ohne sid: alte Pfade aus der ersten Version.
+  SP.teamIcsPath = function (team, sid) { return 'kalender/' + (sid ? sid + '/' : '') + SP.slug(team) + '.ics'; };
+  SP.eventIcsPath = function (team, en, sid) { return 'kalender/' + (sid ? sid + '/' : '') + SP.slug(team) + '/' + SP.eventId(en) + '.ics'; };
+  // schedule: {id, title, uidBase, stand, games}
+  SP.siteFiles = function (schedule) {
     var files = [];
-    SP.teams(data).forEach(function (team) {
-      var all = SP.entriesFor(data, team, { past: true }, '');
-      files.push({ path: SP.teamIcsPath(team), content: SP.buildIcs(data, all, team, { name: team + ' – ' + (data.title || 'Spielplan'), feed: true }) });
-      all.forEach(function (en) { files.push({ path: SP.eventIcsPath(team, en), content: SP.buildIcs(data, [en], team, { name: team }) }); });
+    SP.teams(schedule).forEach(function (team) {
+      var all = SP.entriesFor(schedule, team, { past: true }, '');
+      files.push({ path: SP.teamIcsPath(team, schedule.id), content: SP.buildIcs(schedule, all, team, { name: team + ' – ' + (schedule.title || 'Spielplan'), feed: true }) });
+      all.forEach(function (en) { files.push({ path: SP.eventIcsPath(team, en, schedule.id), content: SP.buildIcs(schedule, [en], team, { name: team }) }); });
+    });
+    return files;
+  };
+  // Alte Adressen (erste Version ohne Spielplan-Ordner) weiter bedienen: Abo je Mannschaft über alle Spielpläne.
+  SP.legacyFiles = function (schedules) {
+    var files = [], seen = {}, teams = {};
+    schedules.forEach(function (s) { SP.teams(s).forEach(function (t) { teams[t] = 1; }); });
+    Object.keys(teams).forEach(function (team) {
+      var all = [];
+      schedules.forEach(function (s) { all = all.concat(SP.entriesFor(s, team, { past: true }, '')); });
+      all.sort(function (a, b) { return (a.g.d + (a.g.t || '99')).localeCompare(b.g.d + (b.g.t || '99')); });
+      files.push({ path: SP.teamIcsPath(team), content: SP.buildIcs({}, all, team, { name: team, feed: true }) });
+      all.forEach(function (en) {
+        var p = SP.eventIcsPath(team, en);
+        if (seen[p]) return; seen[p] = 1;
+        files.push({ path: p, content: SP.buildIcs({}, [en], team, { name: team }) });
+      });
     });
     return files;
   };

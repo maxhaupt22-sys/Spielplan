@@ -28,20 +28,19 @@ Die Webseite läuft kostenlos über **GitHub Pages**. Programmieren muss man daf
    Falls dort noch nichts läuft: „Webseite bauen“ anklicken → **Run workflow**.
 6. Die Adresse steht unter **Settings → Pages**, z. B. `https://DEINNAME.github.io/spielplan/`.
 
-**Link für die WhatsApp-Gruppe:** Adresse + `#` + Mannschaft, z. B.
-`https://DEINNAME.github.io/spielplan/#sv-wachtberg-iii`
-(öffnet direkt die richtige Mannschaft). Mit `#abo-sv-wachtberg-iii` öffnet sich gleich das Kalender-Abo.
+## Spielpläne und Links
 
----
-
-## Neuer Spielplan
-
-1. Im Repository den Ordner **`spielplan`** öffnen.
-2. Die alte PDF löschen (Datei anklicken → **…** → **Delete file** → Commit).
-3. **Add file → Upload files** → neue PDF hochladen → **Commit changes**.
-
-Nach 1–2 Minuten sind Webseite, Kalenderdateien und alle Kalender-Abos aktualisiert.
-Abonnierte Kalender holen sich die Änderung je nach App innerhalb einiger Stunden.
+- **Jede PDF im Ordner `spielplan` ist ein eigener Spielplan.** Der Dateiname ist die Überschrift:
+  `Bezirksklasse 4.pdf` erscheint als „Bezirksklasse 4“. Du kannst beliebig viele Spielpläne haben.
+- **Spielplan hinzufügen:** PDF passend benennen → auf der Webseite **„+ Spielplan hinzufügen“** →
+  **„Bei GitHub hochladen“** → PDF hineinziehen → **Commit changes**. Nach 1–2 Minuten Seite neu laden.
+- **Neuer Stand eines Spielplans:** die neue PDF **genauso benennen wie die alte** und hochladen.
+  GitHub ersetzt sie. Links und Kalender-Abos bleiben gleich und aktualisieren sich.
+- **Spielplan löschen:** bei GitHub im Ordner `spielplan` die PDF anklicken → **…** → **Delete file**.
+- **Link für die Gruppe:** auf der Webseite Spielplan und Mannschaft wählen → **„Link für die Gruppe“** → **Link kopieren**.
+  Der Link sieht so aus: `https://DEINNAME.github.io/spielplan/#bezirksklasse-4--sv-wachtberg-iii`
+  und zeigt nur die Termine dieser Mannschaft mit den Kalender-Knöpfen.
+  Die Webseite ohne `#…` ist deine Verwaltungsansicht mit allen Funktionen.
 
 ## Vereinsfarben
 

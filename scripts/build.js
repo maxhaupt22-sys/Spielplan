@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /*
-  Baut aus der Spielplan-PDF im Ordner "spielplan/" die Webseite.
+  Baut aus allen Spielplan-PDFs im Ordner "spielplan/" die Webseite.
+  Jede PDF ist ein eigener Spielplan; der Dateiname (ohne .pdf) ist seine Überschrift.
 
   node scripts/build.js            -> Webseite in _site/ (für GitHub Pages)
   node scripts/build.js app <dir>  -> einzelne App-Dateien in <dir>:
@@ -14,12 +15,11 @@ const ROOT = path.join(__dirname, '..');
 const PDF_DIR = path.join(ROOT, 'spielplan');
 const COLORS_FILE = path.join(ROOT, 'vereinsfarben.json');
 
-function findPdf() {
+function findPdfs() {
   if (!fs.existsSync(PDF_DIR)) throw new Error('Ordner "spielplan" fehlt.');
-  const pdfs = fs.readdirSync(PDF_DIR).filter((f) => /\.pdf$/i.test(f)).sort();
+  const pdfs = fs.readdirSync(PDF_DIR).filter((f) => /\.pdf$/i.test(f)).sort((a, b) => a.localeCompare(b, 'de'));
   if (!pdfs.length) throw new Error('Keine PDF im Ordner "spielplan" gefunden.');
-  if (pdfs.length > 1) console.warn('Mehrere PDFs gefunden, verwende: ' + pdfs[pdfs.length - 1] + ' (lösch die alten aus dem Ordner)');
-  return path.join(PDF_DIR, pdfs[pdfs.length - 1]);
+  return pdfs.map((f) => path.join(PDF_DIR, f));
 }
 
 async function readPdf(file) {
@@ -67,13 +67,20 @@ function write(file, content) {
 
 async function main() {
   const mode = process.argv[2] || 'site';
-  const pdf = findPdf();
-  const data = await readPdf(pdf);
-  if (!data.games.length) throw new Error('In ' + path.basename(pdf) + ' wurde keine Spieltabelle erkannt.');
-  if (!data.title) data.title = path.basename(pdf, '.pdf');
+  const schedules = [];
+  for (const pdf of findPdfs()) {
+    const title = path.basename(pdf).replace(/\.pdf$/i, '').trim();
+    const parsed = await readPdf(pdf);
+    if (!parsed.games.length) { console.warn('Übersprungen: in "' + path.basename(pdf) + '" wurde keine Spieltabelle erkannt.'); continue; }
+    let id = SP.slug(title) || 'spielplan', n = 2;
+    while (schedules.some((s) => s.id === id)) id = SP.slug(title) + '-' + n++;
+    schedules.push({ id, title, pdfTitle: parsed.title || title, uidBase: parsed.title || title, stand: parsed.stand, games: parsed.games });
+    console.log('"' + title + '": ' + parsed.games.length + ' Spiele, ' + SP.teams(parsed).length + ' Mannschaften, Stand ' + (parsed.stand || '?'));
+  }
+  if (!schedules.length) throw new Error('Keine der PDFs enthielt eine lesbare Spieltabelle.');
+  const data = { schedules };
   const colors = readColors();
   if (Object.keys(colors).length) data.colors = colors;
-  console.log(path.basename(pdf) + ': ' + data.games.length + ' Spiele, ' + SP.teams(data).length + ' Mannschaften, Stand ' + (data.stand || '?'));
 
   if (mode === 'site') {
     const out = path.join(ROOT, '_site');
@@ -82,10 +89,10 @@ async function main() {
     write(path.join(out, 'index.html'), fullDocument(renderPage(data)));
     write(path.join(out, 'data.json'), JSON.stringify(data));
     write(path.join(out, '.nojekyll'), '');
-    fs.copyFileSync(pdf, path.join(out, 'spielplan.pdf'));
-    const files = SP.siteFiles(data);
-    files.forEach((f) => write(path.join(out, f.path), f.content));
-    console.log('Webseite gebaut: _site/ (' + files.length + ' Kalenderdateien)');
+    let count = 0;
+    schedules.forEach((s) => SP.siteFiles(s).forEach((f) => { write(path.join(out, f.path), f.content); count++; }));
+    SP.legacyFiles(schedules).forEach((f) => { write(path.join(out, f.path), f.content); count++; });
+    console.log('Webseite gebaut: _site/ (' + schedules.length + ' Spielplan/-pläne, ' + count + ' Kalenderdateien)');
   } else if (mode === 'app') {
     const out = path.resolve(process.argv[3] || '.');
     const page = renderPage(data);
