@@ -1,0 +1,830 @@
+<title>Spielplan Teamansicht</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one narrow column like a phone screen; team picker, summary, actions, then a dated timeline of games (blue) and referee duties (amber). */
+:root {
+  --bg: #f3f5f9;
+  --surface: #ffffff;
+  --ink: #14223d;
+  --muted: #5d6a82;
+  --line: #dde2ec;
+  --court: #1d4fc4;
+  --court-soft: #e3ebfc;
+  --whistle: #9a6400;
+  --whistle-fill: #f5b301;
+  --whistle-soft: #fdf1d2;
+  --danger: #b3261e;
+  --club: #1d4fc4;
+  --club2: #f5b301;
+  --club-on: #ffffff;
+  --display: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1424; --surface: #161e33; --ink: #e8edf7; --muted: #9aa6bd; --line: #27324b;
+    --court: #7fa6ff; --court-soft: #1c2b52; --whistle: #ffc94a; --whistle-fill: #f5b301; --whistle-soft: #3a2d0c;
+    --danger: #ff8a80; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1424; --surface: #161e33; --ink: #e8edf7; --muted: #9aa6bd; --line: #27324b;
+  --court: #7fa6ff; --court-soft: #1c2b52; --whistle: #ffc94a; --whistle-fill: #f5b301; --whistle-soft: #3a2d0c;
+  --danger: #ff8a80; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.45; }
+.wrap { max-width: 760px; margin: 0 auto; padding-block: 20px 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 20px; }
+h1, h2, .display { font-family: var(--display); text-wrap: balance; margin: 0; }
+.top { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.eyebrow { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+.top h1 { font-size: 30px; font-weight: 800; line-height: 1.05; }
+.btn { font: 600 14px/1 var(--body); border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 10px; padding: 11px 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; text-decoration: none; min-height: 42px; }
+.btn:hover { border-color: var(--court); }
+.btn:focus-visible, .chip:focus-visible, .mini:focus-visible, input:focus-visible { outline: 3px solid var(--court); outline-offset: 2px; }
+.btn.primary { background: var(--club); border-color: var(--club); color: var(--club-on); }
+.btn svg { width: 18px; height: 18px; flex: none; }
+.drop { border: 1.5px dashed var(--line); border-radius: 12px; padding: 12px 14px; color: var(--muted); font-size: 13px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.drop.over { border-color: var(--court); background: var(--court-soft); }
+.msg { font-size: 13px; }
+.msg.err { color: var(--danger); }
+.section-label { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; margin-bottom: 8px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { font: 500 14px/1.2 var(--body); border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 9px 14px; cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.hero { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; }
+.hero-band { background: var(--club); color: var(--club-on); padding: 18px; }
+.hero-band .eyebrow { color: inherit; opacity: .8; }
+.hero-body { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 14px; }
+.hero h2 { font-size: 40px; font-weight: 800; line-height: 1; }
+.stats { display: flex; gap: 10px; flex-wrap: wrap; }
+.stat { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; padding: 7px 12px; border-radius: 999px; background: var(--bg); color: var(--ink); }
+.stat.next { color: var(--muted); font-weight: 500; }
+.dot { width: 10px; height: 10px; border-radius: 50%; flex: none; box-shadow: 0 0 0 1px var(--line); }
+.dot.game { background: var(--club); }
+.dot.duty { background: var(--club2); }
+.colors { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding-top: 14px; }
+.colors .row { display: flex; gap: 8px 16px; flex-wrap: wrap; align-items: center; }
+.pick { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
+.pick input { width: 40px; height: 32px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: none; cursor: pointer; }
+.presets { display: flex; gap: 8px; flex-wrap: wrap; }
+.preset { width: 40px; height: 28px; border-radius: 8px; border: 1px solid var(--line); cursor: pointer; padding: 0; }
+.actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
+.opts { display: flex; gap: 16px; flex-wrap: wrap; font-size: 14px; color: var(--muted); }
+.opts label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.timeline { display: flex; flex-direction: column; gap: 10px; }
+.day { display: grid; grid-template-columns: 64px 1fr; gap: 12px; align-items: start; }
+.day.past { opacity: .55; }
+.date { text-align: center; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 8px 4px; font-variant-numeric: tabular-nums; }
+.date .wd { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+.date .dm { font-family: var(--display); font-size: 24px; font-weight: 700; line-height: 1.05; }
+.date .mo { font-size: 12px; color: var(--muted); }
+.entries { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.entry { background: var(--surface); border: 1px solid var(--line); border-left: 6px solid var(--club); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.entry.duty { border-left-color: var(--club2); }
+.entry-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.tag { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink); }
+.time { font-family: var(--display); font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.time.open { font-family: var(--body); font-size: 13px; font-weight: 500; color: var(--muted); }
+.match { font-weight: 600; font-size: 16px; overflow-wrap: anywhere; }
+.match .me { color: var(--court); }
+.entry.duty .match { font-weight: 500; }
+.meta { font-size: 13px; color: var(--muted); display: flex; gap: 4px 14px; flex-wrap: wrap; }
+.badge { font-size: 11px; font-weight: 600; border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; color: var(--muted); }
+.cal { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
+.mini { font: 600 12px/1 var(--body); color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; text-decoration: none; cursor: pointer; }
+.mini:hover { border-color: var(--court); }
+.empty { color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.panel h3 { margin: 0; font-size: 16px; }
+.panel textarea { width: 100%; min-height: 220px; font: 13px/1.45 ui-monospace, "Cascadia Mono", Menlo, monospace; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 10px; resize: vertical; }
+.panel input[type="url"], .panel input[type="text"] { width: 100%; font: 14px var(--body); background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+.panel .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.hint { font-size: 13px; color: var(--muted); }
+.preview-img { width: 100%; max-width: 420px; border-radius: 12px; border: 1px solid var(--line); align-self: center; }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-weight: 600; font-size: 14px; z-index: 20; }
+footer { font-size: 12px; color: var(--muted); }
+@media (max-width: 480px) { .hero h2 { font-size: 34px; } .day { grid-template-columns: 54px 1fr; gap: 10px; } }
+@media (prefers-reduced-motion: no-preference) { .btn, .chip, .mini { transition: border-color .15s, background .15s; } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div class="eyebrow" id="stand">Spielplan</div>
+      <h1 id="league">Spielplan</h1>
+    </div>
+    <label class="btn" for="pdf-input">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 21h14"/></svg>
+      Neuen Spielplan (PDF) laden
+    </label>
+    <input id="pdf-input" type="file" accept="application/pdf,.pdf" hidden>
+  </header>
+
+  <div class="drop" id="drop">
+    <span>PDF hierher ziehen oder oben laden. Erkannt werden Spielpläne mit den Spalten Datum, Mannschaft 1, Mannschaft 2, Schiedsgericht, Gastgeber und Austragungsort.</span>
+    <span class="msg" id="site-note" hidden>Für alle aktualisieren: neue PDF bei GitHub im Ordner „spielplan“ hochladen. Webseite und Kalender-Abos aktualisieren sich dann von selbst.</span>
+    <span class="msg" id="load-msg" role="status"></span>
+    <button class="btn" id="save-all" hidden>Für alle speichern</button>
+  </div>
+
+  <section>
+    <div class="section-label">Mannschaft wählen</div>
+    <div class="chips" id="teams" role="group" aria-label="Mannschaft"></div>
+  </section>
+
+  <section class="hero" id="hero" hidden>
+    <div class="hero-band">
+      <div class="eyebrow" id="hero-league"></div>
+      <h2 id="team-name"></h2>
+    </div>
+    <div class="hero-body">
+    <div class="stats" id="stats"></div>
+    <div class="opts">
+      <label><input type="checkbox" id="opt-past"> Vergangene Termine zeigen</label>
+      <label><input type="checkbox" id="opt-duty" checked> Pfeif-Termine zeigen</label>
+    </div>
+    <div class="colors">
+      <div class="section-label" style="margin:0">Vereinsfarben</div>
+      <div class="row">
+        <label class="pick"><input type="color" id="c1" value="#1d4fc4"> Hauptfarbe (Kopf &amp; Spiele)</label>
+        <label class="pick"><input type="color" id="c2" value="#f5b301"> Zweitfarbe (Pfeifen)</label>
+        <button class="mini" type="button" id="c-reset">Standard</button>
+      </div>
+      <div class="presets" id="presets" aria-label="Farbvorschläge"></div>
+    </div>
+    <div class="actions">
+      <button class="btn primary" id="btn-img"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>Übersicht exportieren</button>
+      <button class="btn" id="btn-text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Text für Gruppenbeschreibung</button>
+      <button class="btn" id="btn-ics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18M12 14v4M10 16h4"/></svg>Alle Termine in Kalender</button>
+    </div>
+    </div>
+  </section>
+
+  <section class="panel" id="img-panel" hidden>
+    <h3>Übersicht für die WhatsApp-Gruppe</h3>
+    <img class="preview-img" id="img-preview" alt="Übersicht der Termine als Bild">
+    <div class="row">
+      <button class="btn primary" id="pdf-save"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M9 14h6M9 17h4"/></svg>Als PDF speichern</button>
+      <button class="btn" id="file-save">Datei mit Kalender-Knopf (HTML)</button>
+      <button class="btn" id="img-save">Nur Bild (PNG)</button>
+    </div>
+    <p class="hint"><strong>PDF:</strong> zum Ansehen in WhatsApp. Eine PDF kann keine Kalenderdatei öffnen, deshalb steht dort pro Termin nur ein Link „+ Google Kalender“.<br><strong>Datei mit Kalender-Knopf (HTML):</strong> trägt mit „Alle Termine in den Kalender“ alles auf einmal in den Standard-Kalender des Handys ein (Apple, Samsung, Google …), einzelne Termine per „+ Kalender“.<br><strong>Bild:</strong> nur zum Anschauen; auf dem Handy kannst du es auch lange drücken und sichern.</p>
+  </section>
+
+  <section class="panel" id="text-panel" hidden>
+    <h3>Text für die Gruppenbeschreibung</h3>
+    <label class="hint" for="share-link">Link zu dieser Übersicht (optional, wird unten angehängt)</label>
+    <input type="url" id="share-link" placeholder="https://claude.ai/…">
+    <textarea id="wa-text" aria-label="Text für die Gruppenbeschreibung"></textarea>
+    <div class="row"><button class="btn primary" id="text-copy">Text kopieren</button><span class="hint" id="text-count"></span></div>
+  </section>
+
+  <section class="panel" id="ics-panel" hidden>
+    <h3>Termine in den Kalender</h3>
+    <p class="hint" id="ics-hint"></p>
+    <div class="row" id="ics-row"></div>
+  </section>
+
+  <section class="timeline" id="timeline" aria-live="polite"></section>
+
+  <footer id="foot"></footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script type="application/json" id="seed">__DATA__</script>
+<script>
+__LIB__
+
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+  var WD_LONG = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+  var MO = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+  var GAME_MIN = 120;
+  var state = { data: null, team: '', dirty: false, source: 'seed' };
+  var downloads = null, artifactApi = null;
+  var inArtifact = function () { return !!(window.claude && typeof window.claude.use === 'function'); };
+
+  function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+  var slug = SP.slug, parseSchedule = SP.parseSchedule, pad2 = SP.pad2, kind = SP.kind, opponent = SP.opponent;
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function toast(t) { var x = el('div', 'toast', t); x.setAttribute('role', 'status'); document.body.appendChild(x); setTimeout(function () { x.remove(); }, 2200); }
+  function dObj(iso) { var p = iso.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function todayIso() { var n = new Date(); return n.getFullYear() + '-' + ('0' + (n.getMonth() + 1)).slice(-2) + '-' + ('0' + n.getDate()).slice(-2); }
+  function fmtShort(iso) { var d = dObj(iso); return WD[d.getDay()] + ' ' + ('0' + d.getDate()).slice(-2) + '.' + ('0' + (d.getMonth() + 1)).slice(-2) + '.'; }
+  function fmtStand(s) { return s ? 'Stand ' + s : ''; }
+  function season(games) {
+    if (!games.length) return '';
+    var a = +games[0].d.slice(0, 4), b = +games[games.length - 1].d.slice(0, 4);
+    return a === b ? String(a) : a + '/' + String(b).slice(2);
+  }
+
+  function teams() { return SP.teams(state.data); }
+  function entriesFor(team, opts) { return SP.entriesFor(state.data, team, opts, todayIso()); }
+  function currentOpts() { return { past: $('opt-past').checked, noDuty: !$('opt-duty').checked }; }
+
+  // ---------- Calendar (shared library SP) ----------
+  function evTimes(g) { return SP.evTimes(g); }
+  function googleUrl(en, team) { return SP.googleUrl(state.data, en, team); }
+  function buildIcs(list, team) { return SP.buildIcs(state.data, list, team, { name: team }); }
+
+  // ---------- Website mode (app hosted with its calendar files, e.g. on GitHub Pages) ----------
+  function siteBase() {
+    if (!state.data || !state.data.hosted || state.source === 'upload' || inArtifact() || !/^https?:$/.test(location.protocol)) return '';
+    return new URL('.', location.href).href;
+  }
+  function eventUrl(en, team) { return siteBase() + SP.eventIcsPath(team, en); }
+  function teamIcsUrl(team) { return siteBase() + SP.teamIcsPath(team); }
+  function webcalUrl(team) { return teamIcsUrl(team).replace(/^https?:/, 'webcal:'); }
+  function googleSubUrl(team) { return 'https://calendar.google.com/calendar/render?cid=' + encodeURIComponent(webcalUrl(team)); }
+  function teamPageUrl(team) { return siteBase() + '#' + slug(team); }
+  function aboPageUrl(team) { return siteBase() + '#abo-' + slug(team); }
+  function showAbo() {
+    var team = state.team, row = $('ics-row'); row.textContent = '';
+    var a1 = el('a', 'btn primary', 'iPhone / iPad / Mac'); a1.href = webcalUrl(team);
+    var a2 = el('a', 'btn', 'Google / Android'); a2.href = googleSubUrl(team); a2.target = '_blank'; a2.rel = 'noopener';
+    var a3 = el('a', 'btn', 'Einmalig importieren (.ics)'); a3.href = teamIcsUrl(team);
+    row.appendChild(a1); row.appendChild(a2); row.appendChild(a3);
+    $('ics-hint').textContent = 'Abonnieren trägt alle Spiele und Pfeif-Termine der Saison in deinen Kalender ein. Wird ein neuer Spielplan hochgeladen, aktualisieren sich die Termine von selbst (je nach Kalender innerhalb einiger Stunden). „Einmalig importieren“ übernimmt nur den jetzigen Stand.';
+    $('ics-panel').hidden = false;
+  }
+  function localDownload(blob, name) {
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  }
+  function fileName(s) { return s.replace(/[\\\/:*?"<>|]+/g, '-'); }
+
+  // ---------- Club colours ----------
+  var DEFAULT_COLORS = { c1: '#1d4fc4', c2: '#f5b301' };
+  var PRESETS = [['#1d4fc4', '#f5b301', 'Blau / Gelb'], ['#c8102e', '#1a1a1a', 'Rot / Schwarz'], ['#1b7f3b', '#f2c500', 'Grün / Gelb'], ['#1a1a1a', '#f5c400', 'Schwarz / Gelb'],
+    ['#7a1f3d', '#d4a017', 'Bordeaux / Gold'], ['#14223d', '#f07c00', 'Navy / Orange'], ['#0a7ea4', '#e6007e', 'Petrol / Magenta'], ['#5b2a86', '#9fd356', 'Lila / Hellgrün']];
+  function rgbOf(h) { h = h.replace('#', ''); if (h.length === 3) h = h.replace(/./g, '$&$&'); return [0, 2, 4].map(function (i) { return parseInt(h.substr(i, 2), 16); }); }
+  function lumi(h) { return rgbOf(h).map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }).reduce(function (a, v, i) { return a + v * [0.2126, 0.7152, 0.0722][i]; }, 0); }
+  function contrast(a, b) { var x = lumi(a), y = lumi(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+  function onColor(h) { return contrast(h, '#ffffff') >= contrast(h, '#14223d') ? '#ffffff' : '#14223d'; }
+  function textOnWhite(h) {
+    var c = rgbOf(h), hex = h, k = 0;
+    while (contrast(hex, '#ffffff') < 4.5 && k < 19) { k++; hex = '#' + c.map(function (v) { return ('0' + Math.round(v * (1 - k * 0.05)).toString(16)).slice(-2); }).join(''); }
+    return hex;
+  }
+  function validHex(h) { return typeof h === 'string' && /^#[0-9a-f]{6}$/i.test(h); }
+  function getColors(team) {
+    var loc = null; try { loc = JSON.parse(store('colors-' + slug(team)) || 'null'); } catch (e) {}
+    if (loc && validHex(loc.c1) && validHex(loc.c2)) return loc;
+    var d = state.data && state.data.colors && state.data.colors[team];
+    if (d && validHex(d.c1) && validHex(d.c2)) return d;
+    return DEFAULT_COLORS;
+  }
+  function applyColors() {
+    var c = getColors(state.team), r = document.documentElement.style;
+    r.setProperty('--club', c.c1); r.setProperty('--club2', c.c2); r.setProperty('--club-on', onColor(c.c1));
+    $('c1').value = c.c1; $('c2').value = c.c2;
+  }
+  function setColors(c, final) {
+    if (!state.team) return;
+    store('colors-' + slug(state.team), JSON.stringify(c));
+    state.data.colors = state.data.colors || {}; state.data.colors[state.team] = c;
+    applyColors();
+    if (final) { markDirty(); if (!$('img-panel').hidden) showImage(); }
+  }
+  function markDirty() { state.dirty = true; if (artifactApi) $('save-all').hidden = false; }
+
+  // ---------- Export file (overview + calendar) ----------
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+  function icsHref(list, team) { return 'data:text/calendar;charset=utf-8,' + encodeURIComponent(buildIcs(list, team)); }
+  function buildExportHtml() {
+    var team = state.team, c = getColors(team), list = entriesFor(team, currentOpts());
+    var future = list.filter(function (e) { return !e.past; });
+    var on = onColor(c.c1), t1 = textOnWhite(c.c1), t2 = textOnWhite(c.c2);
+    var nG = list.filter(function (e) { return e.role === 'game'; }).length;
+    var seasonTxt = season(state.data.games);
+    var icsName = fileName('Termine ' + team) + '.ics';
+    var h = [];
+    h.push('<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">');
+    h.push('<title>' + esc('Termine ' + team) + '</title>');
+    h.push('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Inter:wght@400;600;700&display=swap">');
+    h.push('<style>' +
+      ':root{--c1:' + c.c1 + ';--c2:' + c.c2 + ';--on:' + on + ';--t1:' + t1 + ';--t2:' + t2 + ';--ink:#14223d;--muted:#5d6a82;--line:#dde2ec;--bg:#f3f5f9;color-scheme:light}' +
+      '*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}' +
+      '.wrap{max-width:640px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}' +
+      '.band{background:var(--c1);color:var(--on);padding:28px 0 24px}.eb{font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:600;opacity:.8}' +
+      'h1{font:800 44px/1 "Barlow Condensed","Arial Narrow",sans-serif;margin:6px 0 8px}.sub{opacity:.85;font-size:14px}' +
+      'main{padding:18px 0 40px;display:flex;flex-direction:column;gap:12px}' +
+      '.all{display:flex;align-items:center;justify-content:center;gap:10px;background:var(--c1);color:var(--on);text-decoration:none;font-weight:700;font-size:17px;padding:16px;border-radius:14px;min-height:54px;text-align:center}' +
+      '.how{font-size:13px;color:var(--muted);margin:0}' +
+      '.legend{display:flex;gap:18px;font-size:13px;color:var(--muted);font-weight:600}.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}' +
+      '.day{display:grid;grid-template-columns:58px 1fr;gap:10px;align-items:start}.date{text-align:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 2px}' +
+      '.date small{display:block;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}.date b{display:block;font:700 22px/1.1 "Barlow Condensed","Arial Narrow",sans-serif}' +
+      '.items{display:flex;flex-direction:column;gap:8px;min-width:0}.ev{background:#fff;border:1px solid var(--line);border-left:6px solid var(--c1);border-radius:12px;padding:11px 13px;min-width:0}' +
+      '.ev.duty{border-left-color:var(--c2)}.top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}' +
+      '.tag{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--t1)}.duty .tag{color:var(--t2)}' +
+      '.time{font:700 22px "Barlow Condensed","Arial Narrow",sans-serif}.time.open{font:500 13px Inter,sans-serif;color:var(--muted)}' +
+      '.main{font-weight:700;font-size:16px;overflow-wrap:anywhere}.duty .main{font-weight:600}.meta{font-size:13px;color:var(--muted);margin-top:2px}' +
+      '.links{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.links a{font-size:12px;font-weight:600;color:var(--ink);text-decoration:none;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:7px 10px}' +
+      '.past{opacity:.55}footer{font-size:12px;color:var(--muted);padding-top:8px}' +
+      '</style></head><body>');
+    h.push('<header class="band"><div class="wrap"><div class="eb">' + esc([state.data.title, seasonTxt && 'Saison ' + seasonTxt].filter(Boolean).join(' · ')) + '</div>');
+    h.push('<h1>' + esc(team) + '</h1><div class="sub">' + esc(nG + ' Spiele · ' + (list.length - nG) + '× Pfeifen' + (state.data.stand ? ' · Stand ' + state.data.stand : '')) + '</div></div></header>');
+    h.push('<main class="wrap">');
+    if (future.length) {
+      if (siteBase()) {
+        h.push('<a class="all" href="' + esc(aboPageUrl(team)) + '">📅 Alle Termine in den Kalender</a>');
+        h.push('<p class="how">Öffnet die Termin-Webseite. Dort trägst du mit einem Tipp alle Spiele und Pfeif-Termine in den Kalender deines Handys ein; sie bleiben automatisch aktuell, wenn sich der Spielplan ändert.</p>');
+      } else {
+      h.push('<a class="all" href="' + icsHref(future, team) + '" download="' + esc(icsName) + '">📅 Alle ' + future.length + ' Termine in den Kalender</a>');
+      h.push('<p class="how">Trägt alle anstehenden Termine mit Uhrzeit, Halle, Gegner und Schiedsgericht in den Standard-Kalender deines Handys ein (Erinnerung 90 Minuten vorher). iPhone: danach „Alle hinzufügen“ tippen. Reagiert der Knopf in der WhatsApp-Vorschau nicht, öffne die Datei im Browser (Chrome oder Safari).</p>');
+      }
+    }
+    h.push('<div class="legend"><span><i style="background:var(--c1)"></i>Spiel</span><span><i style="background:var(--c2)"></i>Pfeifen (Schiedsgericht)</span></div>');
+    var lastD = null, open = false;
+    list.forEach(function (en) {
+      var g = en.g, d = dObj(g.d);
+      if (g.d !== lastD) {
+        if (open) h.push('</div></div>');
+        h.push('<div class="day' + (en.past ? ' past' : '') + '"><div class="date"><small>' + WD[d.getDay()] + '</small><b>' + pad2(d.getDate()) + '.' + pad2(d.getMonth() + 1) + '.</b></div><div class="items">');
+        open = true; lastD = g.d;
+      }
+      var main = en.role === 'game' ? 'gegen ' + (g.t1 === team ? g.t2 : g.t1) : g.t1 + ' – ' + g.t2;
+      var meta = ['📍 ' + (g.venue || 'Halle offen')];
+      if (en.role === 'game') meta.push('Schiri: ' + (g.ref || 'offen'));
+      if (en.host) meta.push('Ihr seid Gastgeber');
+      if (g.nr) meta.push('Spiel ' + g.nr);
+      h.push('<div class="ev ' + en.role + '"><div class="top"><span class="tag">' + kind(en) + '</span><span class="time' + (g.t ? '' : ' open') + '">' + esc(g.t || 'Uhrzeit offen') + '</span></div>');
+      h.push('<div class="main">' + esc(main) + '</div><div class="meta">' + esc(meta.join(' · ')) + '</div>');
+      if (!en.past) h.push('<div class="links">' + (siteBase() ? '<a href="' + esc(eventUrl(en, team)) + '">+ Kalender</a>' : '<a href="' + icsHref([en], team) + '" download="' + esc(fileName(kind(en) + ' ' + g.d)) + '.ics">+ Kalender</a>') + '</div>');
+      h.push('</div>');
+    });
+    if (open) h.push('</div></div>');
+    if (!list.length) h.push('<p class="how">Keine anstehenden Termine.</p>');
+    h.push('<footer>' + esc((state.data.title ? state.data.title + ', ' : '') + (state.data.stand ? 'Spielplan vom ' + state.data.stand + '. ' : '') + 'Angaben ohne Gewähr, maßgeblich ist der offizielle Spielplan. Spielbeginn kann sich durch vorherige Spiele verzögern.') + '</footer>');
+    h.push('</main></body></html>');
+    return h.join('\n');
+  }
+  // ---------- PDF export (phone-width single page, vector text, tappable calendar links) ----------
+  function pdfText(s) { return String(s).replace(/[–—]/g, '-').replace(/[„“”]/g, '"').replace(/[^\x20-\xFF]/g, ''); }
+  function buildPdf() {
+    var JsPDF = window.jspdf && window.jspdf.jsPDF;
+    if (!JsPDF) throw new Error('PDF-Baustein nicht geladen');
+    var team = state.team, club = getColors(team), list = entriesFor(team, currentOpts());
+    var W = 400, M = 18, HEAD = 118, ROW_F = 82, ROW_P = 60, GAP = 8, DAYGAP = 10;
+    var days = 0, lastD = null; list.forEach(function (en) { if (en.g.d !== lastD) { days++; lastD = en.g.d; } });
+    var base = siteBase();
+    var H = HEAD + 44 + (base ? 46 : 0) + list.reduce(function (a, en) { return a + (en.past ? ROW_P : ROW_F) + GAP; }, 0) + days * DAYGAP + 70;
+    if (!list.length) H += 40;
+    var doc = new JsPDF({ unit: 'pt', format: [W, Math.max(H, 300)], orientation: 'portrait', compress: true });
+    doc.setProperties({ title: pdfText('Termine ' + team), subject: pdfText(state.data.title || 'Spielplan') });
+    var INK = '#14223d', MUTED = '#5d6a82', LINE = '#dde2ec', BG = '#f3f5f9';
+    var ON = onColor(club.c1), ONSOFT = ON === '#ffffff' ? '#e6e9f0' : '#2c3a57';
+    function fit(text, x, y, maxW, size, style, align) {
+      text = pdfText(text); var s = size; doc.setFont('helvetica', style); doc.setFontSize(s);
+      while (doc.getTextWidth(text) > maxW && s > size * 0.7) { s -= 0.5; doc.setFontSize(s); }
+      while (doc.getTextWidth(text) > maxW && text.length > 3) text = text.slice(0, -2) + '…'.replace('…', '.');
+      doc.text(text, x, y, align ? { align: align } : undefined);
+    }
+    doc.setFillColor(BG); doc.rect(0, 0, W, Math.max(H, 300), 'F');
+    doc.setFillColor(club.c1); doc.rect(0, 0, W, HEAD, 'F');
+    doc.setFillColor(club.c2); doc.rect(0, HEAD - 6, W, 6, 'F');
+    doc.setTextColor(ONSOFT);
+    fit(((state.data.title || 'Spielplan') + (season(state.data.games) ? ' · Saison ' + season(state.data.games) : '')).toUpperCase(), M, 30, W - 2 * M, 8.5, 'bold');
+    doc.setTextColor(ON); fit(team, M, 66, W - 2 * M, 30, 'bold');
+    var nG = list.filter(function (e) { return e.role === 'game'; }).length;
+    doc.setTextColor(ONSOFT);
+    fit(nG + ' Spiele · ' + (list.length - nG) + 'x Pfeifen' + (state.data.stand ? ' · Spielplan vom ' + state.data.stand : ''), M, 92, W - 2 * M, 10, 'normal');
+    // legend
+    var y = HEAD + 24;
+    if (base) {
+      doc.setFillColor(club.c1); doc.roundedRect(M, HEAD + 14, W - 2 * M, 32, 7, 7, 'F');
+      doc.setTextColor(ON); doc.setFont('helvetica', 'bold'); doc.setFontSize(11.5);
+      doc.text('Alle Termine in den Kalender (Abo)', W / 2, HEAD + 34, { align: 'center' });
+      doc.link(M, HEAD + 14, W - 2 * M, 32, { url: aboPageUrl(team) });
+      y += 46;
+    }
+    doc.setFillColor(club.c1); doc.circle(M + 4, y - 3, 4, 'F');
+    doc.setTextColor(MUTED); doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.text('Spiel', M + 13, y);
+    doc.setFillColor(club.c2); doc.circle(M + 64, y - 3, 4, 'F'); doc.text('Pfeifen (Schiedsgericht)', M + 73, y);
+    y += 14;
+    if (!list.length) { doc.setFontSize(12); doc.text('Keine anstehenden Termine.', M, y + 24); }
+    lastD = null;
+    list.forEach(function (en) {
+      var g = en.g, d = dObj(g.d), newDay = g.d !== lastD, h = en.past ? ROW_P : ROW_F;
+      if (newDay && lastD) y += DAYGAP;
+      var cardX = M + 52, cardW = W - M - cardX;
+      if (newDay) {
+        doc.setFillColor('#ffffff'); doc.setDrawColor(LINE); doc.setLineWidth(0.8);
+        doc.roundedRect(M, y, 44, 44, 6, 6, 'FD');
+        doc.setTextColor(MUTED); doc.setFont('helvetica', 'bold'); doc.setFontSize(7.5); doc.text(WD[d.getDay()].toUpperCase(), M + 22, y + 14, { align: 'center' });
+        doc.setTextColor(INK); doc.setFontSize(13); doc.text(pad2(d.getDate()) + '.' + pad2(d.getMonth() + 1) + '.', M + 22, y + 31, { align: 'center' });
+      }
+      doc.setFillColor('#ffffff'); doc.setDrawColor(LINE); doc.setLineWidth(0.8);
+      doc.roundedRect(cardX, y, cardW, h, 7, 7, 'FD');
+      doc.setFillColor(en.role === 'game' ? club.c1 : club.c2); doc.roundedRect(cardX, y, 5, h, 2.5, 2.5, 'F');
+      var tx = cardX + 14, inner = cardW - 14 - 12;
+      doc.setTextColor(en.role === 'game' ? textOnWhite(club.c1) : textOnWhite(club.c2)); doc.setFont('helvetica', 'bold'); doc.setFontSize(7.5);
+      var tagTxt = pdfText(kind(en).toUpperCase());
+      doc.text(tagTxt, tx, y + 14);
+      if (en.past) { var tw = doc.getTextWidth(tagTxt); doc.setTextColor(MUTED); doc.setFont('helvetica', 'normal'); doc.text('vorbei', tx + tw + 8, y + 14); }
+      doc.setTextColor(g.t ? INK : MUTED);
+      if (g.t) { doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text(g.t, cardX + cardW - 12, y + 18, { align: 'right' }); }
+      else { doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.text('Uhrzeit offen', cardX + cardW - 12, y + 15, { align: 'right' }); }
+      doc.setTextColor(INK);
+      var main = en.role === 'game' ? 'gegen ' + (g.t1 === team ? g.t2 : g.t1) : g.t1 + ' - ' + g.t2;
+      fit(main, tx, y + 31, inner - 6, 11.5, 'bold');
+      doc.setTextColor(MUTED);
+      var meta = [g.venue || 'Halle offen'];
+      if (en.role === 'game') meta.push('Schiri: ' + (g.ref || 'offen'));
+      if (en.host) meta.push('Gastgeber');
+      fit(meta.join(' · '), tx, y + 45, inner, 8.5, 'normal');
+      if (!en.past) {
+        var bx = tx, by = y + 54, bh = 18;
+        [base ? ['+ Kalender', eventUrl(en, team)] : ['+ Google Kalender', googleUrl(en, team)]].forEach(function (b) {
+          doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5);
+          var bw = doc.getTextWidth(b[0]) + 16;
+          doc.setFillColor(BG); doc.setDrawColor(LINE); doc.roundedRect(bx, by, bw, bh, 4, 4, 'FD');
+          doc.setTextColor(INK); doc.text(b[0], bx + 8, by + 12.2);
+          doc.link(bx, by, bw, bh, { url: b[1] });
+          bx += bw + 6;
+        });
+      }
+      y += h + GAP; lastD = g.d;
+    });
+    doc.setTextColor(MUTED); doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5);
+    var foot = doc.splitTextToSize(pdfText('Angaben ohne Gewähr, maßgeblich ist der offizielle Spielplan. Spielbeginn kann sich durch vorherige Spiele verzögern. Termine dauern im Kalender 2 Stunden; ohne Uhrzeit ganztägig.'), W - 2 * M);
+    doc.text(foot, M, y + 14);
+    return doc;
+  }
+  function savePdf() {
+    var doc;
+    try { doc = buildPdf(); } catch (e) { toast('PDF konnte nicht erstellt werden: ' + e.message); return; }
+    var blob = doc.output('blob'), name = fileName('Termine ' + state.team) + '.pdf';
+    if (downloads) downloads.save({ filename: name, data: blob }).then(function () { toast('PDF gespeichert'); }).catch(function (e) {
+      if (e && e.code === 'declined') return;
+      toast('Speichern hier nicht möglich (' + ((e && e.code) || 'Fehler') + ').');
+    });
+    else if (inArtifact()) toast('Speichern ist in dieser Ansicht nicht möglich.');
+    else localDownload(blob, name);
+  }
+  function saveExportFile() {
+    var html = buildExportHtml(), name = fileName('Termine ' + state.team) + '.html';
+    if (downloads) downloads.save({ filename: name, data: html }).then(function () { toast('Datei gespeichert'); }).catch(function (e) {
+      if (e && e.code === 'declined') return;
+      toast('Speichern hier nicht möglich (' + ((e && e.code) || 'Fehler') + ').');
+    });
+    else if (inArtifact()) toast('Speichern ist in dieser Ansicht nicht möglich.');
+    else localDownload(new Blob([html], { type: 'text/html' }), name);
+  }
+
+  // ---------- Rendering ----------
+  function renderHeader() {
+    var d = state.data;
+    $('league').textContent = d.title || 'Spielplan';
+    $('stand').textContent = ['Spielplan', season(d.games) && 'Saison ' + season(d.games), fmtStand(d.stand)].filter(Boolean).join(' · ');
+    var ch = $('teams'); ch.textContent = '';
+    teams().forEach(function (t) {
+      var b = el('button', 'chip', t); b.type = 'button'; b.id = 'team-' + slug(t);
+      b.setAttribute('aria-pressed', String(t === state.team));
+      b.addEventListener('click', function () { selectTeam(t, true); });
+      ch.appendChild(b);
+    });
+    $('foot').textContent = d.games.length + ' Spiele im Spielplan' + (d.stand ? ' · erstellt am ' + d.stand : '') + '. Angaben ohne Gewähr, maßgeblich ist der offizielle Spielplan.';
+  }
+
+  function selectTeam(t, push) {
+    state.team = t; store('team', t);
+    if (push) { try { history.replaceState(null, '', '#' + slug(t)); } catch (e) { location.hash = slug(t); } }
+    Array.prototype.forEach.call($('teams').children, function (b) { b.setAttribute('aria-pressed', String(b.textContent === t)); });
+    ['img-panel', 'text-panel', 'ics-panel'].forEach(function (id) { $(id).hidden = true; });
+    applyColors();
+    renderTeam();
+  }
+
+  function renderTeam() {
+    var team = state.team, tl = $('timeline');
+    tl.textContent = '';
+    if (!team) { $('hero').hidden = true; tl.appendChild(el('div', 'empty', 'Wähle oben deine Mannschaft, um ihre Spiele und Pfeif-Termine zu sehen.')); return; }
+    $('hero').hidden = false;
+    $('team-name').textContent = team;
+    $('hero-league').textContent = [state.data.title, season(state.data.games) && 'Saison ' + season(state.data.games)].filter(Boolean).join(' · ');
+    var all = entriesFor(team, { past: true });
+    var upcoming = all.filter(function (e) { return !e.past; });
+    var st = $('stats'); st.textContent = '';
+    function stat(cls, text, dot) { var s = el('span', 'stat ' + cls); if (dot) s.appendChild(el('span', 'dot ' + dot)); s.appendChild(document.createTextNode(text)); st.appendChild(s); }
+    var nG = all.filter(function (e) { return e.role === 'game'; }).length, nD = all.length - nG;
+    stat('game', nG + ' Spiele', 'game');
+    stat('duty', nD + '× Pfeifen', 'duty');
+    if (upcoming.length) stat('next', 'Nächster Termin: ' + fmtShort(upcoming[0].g.d) + (upcoming[0].g.t ? ' ' + upcoming[0].g.t : ''));
+    else stat('next', 'Keine weiteren Termine');
+
+    var list = entriesFor(team, currentOpts());
+    if (!list.length) { tl.appendChild(el('div', 'empty', 'Keine anstehenden Termine. Setze den Haken bei „Vergangene Termine zeigen“, um die ganze Saison zu sehen.')); return; }
+    var days = [];
+    list.forEach(function (en) { var last = days[days.length - 1]; if (last && last.d === en.g.d) last.items.push(en); else days.push({ d: en.g.d, items: [en] }); });
+    days.forEach(function (day) {
+      var row = el('div', 'day' + (day.items[0].past ? ' past' : ''));
+      var d = dObj(day.d), box = el('div', 'date');
+      box.appendChild(el('div', 'wd', WD[d.getDay()]));
+      box.appendChild(el('div', 'dm', pad2(d.getDate()) + '.'));
+      box.appendChild(el('div', 'mo', MO[d.getMonth()] + ' ' + String(d.getFullYear()).slice(2)));
+      box.setAttribute('aria-label', WD_LONG[d.getDay()] + ', ' + d.toLocaleDateString('de-DE'));
+      row.appendChild(box);
+      var ents = el('div', 'entries');
+      day.items.forEach(function (en) { ents.appendChild(renderEntry(en, team)); });
+      row.appendChild(ents);
+      tl.appendChild(row);
+    });
+  }
+
+  function renderEntry(en, team) {
+    var g = en.g, card = el('article', 'entry ' + en.role);
+    var head = el('div', 'entry-head');
+    head.appendChild(el('span', 'tag', kind(en)));
+    head.appendChild(el('span', 'time' + (g.t ? '' : ' open'), g.t ? g.t : 'Uhrzeit offen'));
+    card.appendChild(head);
+    var m = el('div', 'match');
+    if (en.role === 'game') {
+      [g.t1, g.t2].forEach(function (t, i) { if (i) m.appendChild(document.createTextNode(' – ')); var s = el('span', t === team ? 'me' : '', t); m.appendChild(s); });
+    } else m.textContent = g.t1 + ' – ' + g.t2;
+    card.appendChild(m);
+    var meta = el('div', 'meta');
+    meta.appendChild(el('span', '', '📍 ' + (g.venue || 'Halle offen')));
+    if (en.role === 'game') meta.appendChild(el('span', '', 'Schiri: ' + (g.ref || 'offen')));
+    if (g.nr) meta.appendChild(el('span', '', 'Spiel ' + g.nr));
+    if (en.host) meta.appendChild(el('span', 'badge', 'Ihr seid Gastgeber'));
+    card.appendChild(meta);
+    if (!en.past) {
+      var cal = el('div', 'cal');
+      if (siteBase()) {
+        // Hosted calendar file: the phone opens it in its default calendar app.
+        var hl = el('a', 'mini', '+ Kalender'); hl.href = eventUrl(en, team);
+        cal.appendChild(hl);
+      } else if (!inArtifact()) {
+        // A calendar file opens in the phone's default calendar app.
+        var ic = el('button', 'mini', '+ Kalender'); ic.type = 'button';
+        ic.addEventListener('click', function () { localDownload(new Blob([buildIcs([en], team)], { type: 'text/calendar' }), fileName(kind(en) + ' ' + g.d) + '.ics'); });
+        cal.appendChild(ic);
+      } else {
+        // The online view cannot hand out calendar files; Google Calendar is the one link that works here.
+        var gl = el('a', 'mini', '+ Google Kalender'); gl.href = googleUrl(en, team); gl.target = '_blank'; gl.rel = 'noopener';
+        cal.appendChild(gl);
+      }
+      card.appendChild(cal);
+    }
+    return card;
+  }
+
+  // ---------- WhatsApp text ----------
+  function waText() {
+    var team = state.team, list = entriesFor(team, currentOpts());
+    var out = ['🏐 ' + team + (state.data.title ? ' · ' + state.data.title : '')];
+    if (state.data.stand) out.push('Spielplan, ' + fmtStand(state.data.stand));
+    out.push('🏐 = Spiel   🟨 = Pfeifen'); out.push('');
+    var lastD = null;
+    list.forEach(function (en) {
+      var g = en.g;
+      if (g.d !== lastD) { if (lastD) out.push(''); out.push('📅 ' + fmtShort(g.d) + ' · ' + (g.venue || 'Halle offen')); lastD = g.d; }
+      var time = g.t || 'Zeit offen';
+      if (en.role === 'game') out.push('🏐 ' + time + ' ' + kind(en) + ' gegen ' + opponent(en, team));
+      else out.push('🟨 ' + time + ' pfeifen: ' + g.t1 + ' – ' + g.t2);
+    });
+    var link = $('share-link').value.trim();
+    if (/^https:\/\//.test(link)) { out.push(''); out.push('📲 Alle Termine + Kalender: ' + link); }
+    return out.join('\n');
+  }
+  function updateText() {
+    var t = waText(); $('wa-text').value = t;
+    var n = Array.from(t).length;
+    $('text-count').textContent = n + ' von 2048 Zeichen' + (n > 2048 ? ' – zu lang für WhatsApp. Blende vergangene Termine aus oder kürze den Text.' : '');
+  }
+
+  // ---------- Image ----------
+  function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+  function drawImage() {
+    var team = state.team, list = entriesFor(team, currentOpts());
+    var W = 1080, P = 64, ROW = 128, HEAD = 330, DAYGAP = 22;
+    var days = 0, lastD = null; list.forEach(function (en) { if (en.g.d !== lastD) { days++; lastD = en.g.d; } });
+    var H = HEAD + Math.max(list.length, 1) * ROW + days * DAYGAP + 150;
+    var c = document.createElement('canvas'); c.width = W; c.height = H;
+    var x = c.getContext('2d');
+    var club = getColors(team);
+    var INK = '#14223d', BG = '#f3f5f9', COURT = club.c1, AMBER = club.c2, COURT_TXT = textOnWhite(club.c1), AMBER_TXT = textOnWhite(club.c2), MUTED = '#5d6a82', LINE = '#dde2ec';
+    var ON = onColor(club.c1), ONRGB = ON === '#ffffff' ? '255,255,255' : '20,34,61';
+    var DISP = '"Barlow Condensed", "Arial Narrow", sans-serif', BODY = 'Inter, "Segoe UI", Roboto, sans-serif';
+    x.fillStyle = BG; x.fillRect(0, 0, W, H);
+    // header band in club colour, thin stripe in the second colour
+    x.fillStyle = COURT; x.fillRect(0, 0, W, HEAD - 40);
+    x.fillStyle = AMBER; x.fillRect(0, HEAD - 52, W, 12);
+    // court lines motif
+    x.strokeStyle = 'rgba(' + ONRGB + ',0.1)'; x.lineWidth = 6;
+    x.strokeRect(W - 380, 40, 300, 190); x.beginPath(); x.moveTo(W - 230, 40); x.lineTo(W - 230, 230); x.stroke();
+    x.fillStyle = 'rgba(' + ONRGB + ',0.7)'; x.font = '600 26px ' + BODY;
+    x.fillText(((state.data.title || 'Spielplan') + (season(state.data.games) ? ' · Saison ' + season(state.data.games) : '')).toUpperCase(), P, 92);
+    x.fillStyle = ON; x.font = '800 92px ' + DISP;
+    fitText(x, team, P, 190, W - 2 * P, 92, DISP, 800);
+    x.font = '500 26px ' + BODY; x.fillStyle = 'rgba(' + ONRGB + ',0.8)';
+    var nG = list.filter(function (e) { return e.role === 'game'; }).length;
+    x.fillText(nG + ' Spiele · ' + (list.length - nG) + '× Pfeifen' + (state.data.stand ? ' · Stand ' + state.data.stand : ''), P, 245);
+    // legend
+    var ly = HEAD - 2;
+    legend(x, P, ly, COURT, 'Spiel'); legend(x, P + 170, ly, AMBER, 'Pfeifen (Schiedsgericht)');
+    var y = HEAD + 30; lastD = null;
+    if (!list.length) { x.fillStyle = MUTED; x.font = '500 30px ' + BODY; x.fillText('Keine anstehenden Termine.', P, y + 50); }
+    list.forEach(function (en) {
+      var g = en.g, d = dObj(g.d), newDay = g.d !== lastD;
+      if (newDay && lastD) y += DAYGAP;
+      // card
+      x.fillStyle = '#ffffff'; rr(x, P, y, W - 2 * P, ROW - 14, 18); x.fill();
+      x.strokeStyle = LINE; x.lineWidth = 2; x.stroke();
+      x.fillStyle = en.role === 'game' ? COURT : AMBER; rr(x, P, y, 12, ROW - 14, 6); x.fill();
+      if (newDay) {
+        x.fillStyle = MUTED; x.font = '600 22px ' + BODY; x.fillText(WD[d.getDay()].toUpperCase(), P + 34, y + 40);
+        x.fillStyle = INK; x.font = '700 46px ' + DISP; x.fillText(pad2(d.getDate()) + '.' + pad2(d.getMonth() + 1) + '.', P + 34, y + 88);
+      }
+      var cx = P + 190;
+      x.fillStyle = en.role === 'game' ? COURT_TXT : AMBER_TXT; x.font = '700 20px ' + BODY;
+      x.fillText(kind(en).toUpperCase(), cx, y + 36);
+      x.fillStyle = INK; x.font = (en.role === 'game' ? '700 ' : '600 ') + '30px ' + BODY;
+      var main = en.role === 'game' ? 'gegen ' + (g.t1 === team ? g.t2 : g.t1) : g.t1 + ' – ' + g.t2;
+      fitText(x, main, cx, y + 74, W - P - cx - 150, 30, BODY, en.role === 'game' ? 700 : 600);
+      x.fillStyle = MUTED; x.font = '500 22px ' + BODY;
+      fitText(x, '📍 ' + (g.venue || 'Halle offen') + (en.host ? '  ·  Gastgeber' : ''), cx, y + 103, W - P - cx - 30, 22, BODY, 500);
+      x.textAlign = 'right';
+      if (g.t) { x.fillStyle = INK; x.font = '700 46px ' + DISP; x.fillText(g.t, W - P - 26, y + 70); }
+      else { x.fillStyle = MUTED; x.font = '600 22px ' + BODY; x.fillText('Zeit offen', W - P - 26, y + 66); }
+      x.textAlign = 'left';
+      y += ROW; lastD = g.d;
+    });
+    x.fillStyle = MUTED; x.font = '500 22px ' + BODY;
+    if (siteBase()) { x.fillStyle = INK; x.font = '600 22px ' + BODY; fitText(x, 'Termine & Kalender: ' + teamPageUrl(team).replace(/^https?:\/\//, ''), P, H - 96, W - 2 * P, 22, BODY, 600); x.fillStyle = MUTED; x.font = '500 22px ' + BODY; }
+    x.fillText('Angaben ohne Gewähr · Spielbeginn kann sich verzögern', P, H - 60);
+    return c;
+  }
+  function legend(x, px, py, color, label) { x.fillStyle = color; x.beginPath(); x.arc(px + 10, py - 8, 10, 0, Math.PI * 2); x.fill(); x.fillStyle = '#5d6a82'; x.font = '600 24px Inter, sans-serif'; x.fillText(label, px + 30, py); }
+  function rr(x, px, py, w, h, r) { x.beginPath(); x.moveTo(px + r, py); x.arcTo(px + w, py, px + w, py + h, r); x.arcTo(px + w, py + h, px, py + h, r); x.arcTo(px, py + h, px, py, r); x.arcTo(px, py, px + w, py, r); x.closePath(); }
+  function fitText(x, text, px, py, maxW, size, fam, weight) {
+    var s = size; x.font = weight + ' ' + s + 'px ' + fam;
+    while (x.measureText(text).width > maxW && s > size * 0.6) { s -= 1; x.font = weight + ' ' + s + 'px ' + fam; }
+    var t = text; while (x.measureText(t).width > maxW && t.length > 3) t = t.slice(0, -2) + '…';
+    x.fillText(t, px, py);
+  }
+  var lastPng = null;
+  function showImage() {
+    var p = document.fonts && document.fonts.load ? Promise.all([document.fonts.load('800 92px "Barlow Condensed"'), document.fonts.load('700 30px Inter'), document.fonts.load('500 22px Inter')]).catch(function () {}) : Promise.resolve();
+    p.then(function () {
+      var c = drawImage();
+      c.toBlob(function (b) {
+        lastPng = b;
+        if ($('img-preview').src) URL.revokeObjectURL($('img-preview').src);
+        $('img-preview').src = URL.createObjectURL(b);
+        $('img-panel').hidden = false;
+        $('img-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 'image/png');
+    });
+  }
+
+  // ---------- Loading PDFs ----------
+  function setMsg(t, err) { var m = $('load-msg'); m.textContent = t; m.className = 'msg' + (err ? ' err' : ''); }
+  function readPdf(file) {
+    if (!window.pdfjsLib) { setMsg('Der PDF-Leser konnte nicht geladen werden. Prüfe die Internetverbindung und lade die Seite neu.', true); return; }
+    setMsg('Lese ' + file.name + ' …');
+    file.arrayBuffer().then(function (buf) {
+      return pdfjsLib.getDocument({ data: new Uint8Array(buf), isEvalSupported: false }).promise;
+    }).then(function (doc) {
+      var jobs = [];
+      for (var n = 1; n <= doc.numPages; n++) jobs.push(doc.getPage(n).then(function (p) { return p.getTextContent(); }).then(function (tc) {
+        return { items: tc.items.filter(function (i) { return typeof i.str === 'string'; }).map(function (i) { return { s: i.str, x: i.transform[4], y: i.transform[5] }; }) };
+      }));
+      return Promise.all(jobs);
+    }).then(function (pages) {
+      var r = parseSchedule(pages);
+      if (!r.games.length) { setMsg('In dieser PDF wurde keine Spieltabelle erkannt. Erwartet werden Spalten wie „Mannschaft 1“, „Mannschaft 2“ und „Schiedsgericht“.', true); return; }
+      if (!r.title) r.title = file.name.replace(/\.pdf$/i, '');
+      if (state.data && state.data.colors) r.colors = state.data.colors;
+      state.data = r; state.source = 'upload';
+      var ts = teams();
+      if (ts.indexOf(state.team) < 0) state.team = '';
+      renderHeader(); applyColors(); renderTeam();
+      setMsg(r.games.length + ' Spiele aus „' + file.name + '“ geladen.');
+      markDirty();
+    }).catch(function (e) { setMsg('Die Datei konnte nicht gelesen werden (' + (e && e.message ? e.message : 'unbekannter Fehler') + ').', true); });
+  }
+
+  // ---------- Wire up ----------
+  $('pdf-input').addEventListener('change', function (e) { if (e.target.files[0]) readPdf(e.target.files[0]); e.target.value = ''; });
+  var drop = $('drop');
+  ['dragenter', 'dragover'].forEach(function (t) { document.addEventListener(t, function (e) { e.preventDefault(); drop.classList.add('over'); }); });
+  ['dragleave', 'drop'].forEach(function (t) { document.addEventListener(t, function (e) { e.preventDefault(); if (t === 'drop' || e.target === document.documentElement) drop.classList.remove('over'); }); });
+  document.addEventListener('drop', function (e) { var f = e.dataTransfer && e.dataTransfer.files[0]; if (f) readPdf(f); });
+  $('opt-past').addEventListener('change', function () { store('past', this.checked ? '1' : ''); refreshOpen(); });
+  $('opt-duty').addEventListener('change', function () { refreshOpen(); });
+  function refreshOpen() { renderTeam(); if (!$('text-panel').hidden) updateText(); if (!$('img-panel').hidden) showImage(); }
+
+  $('btn-img').addEventListener('click', showImage);
+  $('file-save').addEventListener('click', saveExportFile);
+  $('pdf-save').addEventListener('click', savePdf);
+  ['c1', 'c2'].forEach(function (id) {
+    $(id).addEventListener('input', function () { setColors({ c1: $('c1').value, c2: $('c2').value }, false); });
+    $(id).addEventListener('change', function () { setColors({ c1: $('c1').value, c2: $('c2').value }, true); });
+  });
+  $('c-reset').addEventListener('click', function () { setColors({ c1: DEFAULT_COLORS.c1, c2: DEFAULT_COLORS.c2 }, true); });
+  PRESETS.forEach(function (p) {
+    var b = el('button', 'preset'); b.type = 'button'; b.title = p[2]; b.setAttribute('aria-label', 'Farben ' + p[2]);
+    b.style.background = 'linear-gradient(135deg, ' + p[0] + ' 0 60%, ' + p[1] + ' 60% 100%)';
+    b.addEventListener('click', function () { setColors({ c1: p[0], c2: p[1] }, true); });
+    $('presets').appendChild(b);
+  });
+  $('img-save').addEventListener('click', function () {
+    if (!lastPng) return;
+    var name = fileName('Termine ' + state.team) + '.png';
+    if (downloads) downloads.save({ filename: name, data: lastPng }).then(function () { toast('Bild gespeichert'); }).catch(function (e) {
+      if (e && e.code === 'declined') return;
+      toast('Speichern hier nicht möglich – drück lange auf das Bild.');
+    });
+    else if (inArtifact()) toast('Speichern hier nicht möglich – drück lange auf das Bild.');
+    else localDownload(lastPng, name);
+  });
+  $('btn-text').addEventListener('click', function () { updateText(); $('text-panel').hidden = false; $('text-panel').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  $('share-link').addEventListener('input', function () { store('link-' + slug(state.team), this.value); updateText(); });
+  $('btn-text').addEventListener('click', function () { var v = store('link-' + slug(state.team)); if (v == null && siteBase()) v = teamPageUrl(state.team); if (v != null) { $('share-link').value = v; updateText(); } });
+  $('text-copy').addEventListener('click', function () {
+    var ta = $('wa-text');
+    try {
+      navigator.clipboard.writeText(ta.value).then(function () { toast('Text kopiert'); }, function () { ta.select(); toast('Text markiert – jetzt kopieren'); });
+    } catch (e) { ta.select(); toast('Text markiert – jetzt kopieren'); }
+  });
+  $('btn-ics').addEventListener('click', function () {
+    var team = state.team, list = entriesFor(team, { past: false, noDuty: !$('opt-duty').checked });
+    var row = $('ics-row'), hint = $('ics-hint'); row.textContent = '';
+    if (siteBase()) {
+      showAbo();
+      $('ics-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      var ua = navigator.userAgent;
+      if (/iPhone|iPad|iPod|Macintosh/.test(ua)) location.href = webcalUrl(team);
+      else if (/Android/.test(ua)) window.open(googleSubUrl(team), '_blank', 'noopener');
+      return;
+    }
+    if (!inArtifact()) {
+      // Straight to the calendar: the phone opens the file in its default calendar app.
+      localDownload(new Blob([buildIcs(list, team)], { type: 'text/calendar' }), fileName('Termine ' + team) + '.ics');
+      $('ics-panel').hidden = true;
+      toast(list.length + ' Termine an den Kalender übergeben');
+      return;
+    }
+    var fb = el('button', 'btn primary', 'Datei mit allen ' + list.length + ' Terminen speichern'); fb.type = 'button';
+    fb.addEventListener('click', saveExportFile);
+    row.appendChild(fb);
+    hint.textContent = 'In dieser Online-Ansicht kann der Browser keine Kalenderdateien weitergeben. Speichere stattdessen die Termin-Datei: Darin trägt der Knopf „Alle Termine in den Kalender“ alles direkt in den Standard-Kalender des Handys ein. Einzelne Termine gehen hier nur per „+ Google Kalender“.';
+    $('ics-panel').hidden = false; $('ics-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  $('save-all').addEventListener('click', function () {
+    if (!artifactApi) return;
+    var btn = this; btn.disabled = true;
+    artifactApi.publish({ 'data.json': { content: JSON.stringify(state.data), contentType: 'application/json' } }).then(function () {
+      state.dirty = false; btn.hidden = true; setMsg('Gespeichert. Alle, die den Link öffnen, sehen jetzt diesen Spielplan.');
+    }).catch(function (e) {
+      btn.disabled = false;
+      var c = e && e.code;
+      if (c === 'conflict') return;
+      if (c === 'not_writer' || c === 'not_granted' || c === 'capability_disabled' || c === 'consent_required' || c === 'not_declared') { btn.hidden = true; setMsg('Nur bei dir geladen. Speichern für alle kann nur, wer diese Seite bearbeiten darf.'); }
+      else setMsg('Speichern hat nicht geklappt (' + (c || 'Fehler') + '). Versuch es gleich noch einmal.', true);
+    });
+  });
+
+  function teamFromHash() {
+    var h = decodeURIComponent((location.hash || '').slice(1)).replace(/^abo-/, '');
+    if (!h) return '';
+    return teams().find(function (t) { return slug(t) === h; }) || '';
+  }
+  function aboFromHash() { if (/^#abo-/.test(location.hash) && state.team && siteBase()) { showAbo(); $('ics-panel').scrollIntoView({ block: 'start' }); } }
+  window.addEventListener('hashchange', function () { var t = teamFromHash(); if (t && t !== state.team) selectTeam(t, false); aboFromHash(); });
+
+  function boot(data) {
+    state.data = data; state.source = 'site';
+    if (window.pdfjsLib) { try { pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; } catch (e) {} }
+    $('opt-past').checked = store('past') === '1';
+    var fromHash = teamFromHash(), saved = store('team');
+    state.team = fromHash || (saved && teams().indexOf(saved) >= 0 ? saved : '');
+    renderHeader(); applyColors(); renderTeam();
+    $('site-note').hidden = !siteBase();
+    aboFromHash();
+  }
+
+  var seed = JSON.parse($('seed').textContent);
+  boot(seed);
+  // A saved schedule (data.json next to the page) wins over the built-in one.
+  try {
+    fetch('data.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      if (d && d.games && d.games.length && !state.dirty) { boot(d); }
+    }).catch(function () {});
+  } catch (e) {}
+
+  if (inArtifact()) {
+    window.claude.use('downloads').then(function (d) { downloads = d; }).catch(function () {});
+    window.claude.use('artifact').then(function (a) { artifactApi = a; if (state.dirty && a) $('save-all').hidden = false; }).catch(function () {});
+  }
+  setTimeout(function () { if (inArtifact()) renderTeam(); }, 0);
+})();
+</script>
